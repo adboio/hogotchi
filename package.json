@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "next": "16.0.10",
-    "posthog-js": "^1.309.1",
+    "posthog-js": "1.314.0",
     "react": "19.2.1",
     "react-dom": "19.2.1"
   },
