@@ -1,5 +1,11 @@
 import posthog from "posthog-js";
 
+declare global {
+  interface Window {
+    posthog: typeof posthog;
+  }
+}
+
 posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
   api_host: "/ingest",
   ui_host: "https://us.posthog.com",
