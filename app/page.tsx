@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import posthog from "posthog-js";
 
@@ -305,6 +305,14 @@ function AchievementItem({ achievement }: { achievement: Achievement }) {
   );
 }
 
+// Hidden error component for testing PostHog source maps
+function ErrorTrigger({ shouldThrow }: { shouldThrow: boolean }) {
+  if (shouldThrow) {
+    throw new Error("Test error for PostHog source map verification - triggered from ErrorTrigger component");
+  }
+  return null;
+}
+
 // ============ MAIN COMPONENT ============
 
 export default function Hogotchi() {
@@ -330,6 +338,11 @@ export default function Hogotchi() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [autoSave, setAutoSave] = useState(true);
 
+  // Hidden error trigger for testing PostHog source maps
+  const [triggerError, setTriggerError] = useState(false);
+  const [clickCount, setClickCount] = useState(0);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const mood = getMood(stats);
 
   const achievements: Achievement[] = [
@@ -345,6 +358,22 @@ export default function Hogotchi() {
     setNotification(msg);
     setTimeout(() => setNotification(null), 2000);
   }, []);
+
+  // Hidden triple-click handler to trigger test error
+  const handleSecretClick = useCallback(() => {
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+    }
+    const newCount = clickCount + 1;
+    setClickCount(newCount);
+
+    if (newCount >= 3) {
+      setClickCount(0);
+      setTriggerError(true);
+    } else {
+      clickTimeoutRef.current = setTimeout(() => setClickCount(0), 500);
+    }
+  }, [clickCount]);
 
   const showMessage = useCallback((msg: string) => {
     setMessage(msg);
@@ -730,14 +759,20 @@ export default function Hogotchi() {
             </div>
           </div>
 
-          {/* Bottom label */}
+          {/* Bottom label - triple click to trigger test error */}
           <div className="text-center mt-4">
-            <span className="text-[10px] text-lcd-bg/50 uppercase tracking-widest">
+            <span
+              className="text-[10px] text-lcd-bg/50 uppercase tracking-widest cursor-default select-none"
+              onClick={handleSecretClick}
+            >
               PostHog Labs
             </span>
           </div>
         </div>
       </div>
+
+      {/* Hidden error trigger for testing PostHog source maps */}
+      <ErrorTrigger shouldThrow={triggerError} />
     </div>
   );
 }
