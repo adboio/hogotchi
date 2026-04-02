@@ -5,7 +5,7 @@ import Image from "next/image";
 import posthog from "posthog-js";
 
 type HogMood = "happy" | "hungry" | "sleepy" | "playful" | "grumpy";
-type HogAction = "idle" | "eating" | "sleeping" | "playing" | "petting";
+type HogAction = "idle" | "eating" | "sleeping" | "playing" | "petting" | "brushing";
 
 interface HogStats {
   hunger: number;
@@ -75,6 +75,7 @@ function getHogSprite(action: HogAction): string {
   if (action === "sleeping") return "/sleeping.png";
   if (action === "playing") return "/runner.png";
   if (action === "petting") return "/meditating.png";
+  if (action === "brushing") return "/hog-blushing.png";
 
   // Default
   return "/hog-blushing.png";
@@ -327,6 +328,7 @@ export default function Hogotchi() {
   const [coins, setCoins] = useState(100);
   const [totalFeeds, setTotalFeeds] = useState(0);
   const [totalPets, setTotalPets] = useState(0);
+  const [totalBrushes, setTotalBrushes] = useState(0);
 
   // Modal/Drawer states
   const [isShopOpen, setIsShopOpen] = useState(false);
@@ -349,6 +351,7 @@ export default function Hogotchi() {
     { id: "first-feed", name: "FIRST BITE", description: "Feed your hog for the first time", unlocked: totalFeeds > 0 },
     { id: "well-fed", name: "WELL FED", description: "Feed your hog 10 times", unlocked: totalFeeds >= 10 },
     { id: "best-friend", name: "BEST FRIEND", description: "Pet your hog 10 times", unlocked: totalPets >= 10 },
+    { id: "silky", name: "SILKY", description: "Brush your hog 8 times", unlocked: totalBrushes >= 8 },
     { id: "survivor", name: "SURVIVOR", description: "Keep your hog alive for 5 minutes", unlocked: age >= 10 },
     { id: "rich-hog", name: "RICH HOG", description: "Collect 200 coins", unlocked: coins >= 200 },
     { id: "max-spiky", name: "SPIKY BOI", description: "Reach 100% spikiness", unlocked: stats.spikiness >= 100 },
@@ -430,6 +433,24 @@ export default function Hogotchi() {
       coins_earned: 1,
     });
   }, [triggerAction, updateStat, showMessage, showNotification, hogName, stats.happiness, stats.spikiness, totalPets]);
+
+  const handleBrush = useCallback(() => {
+    triggerAction("brushing");
+    updateStat("spikiness", -18);
+    updateStat("happiness", 12);
+    setTotalBrushes((p) => p + 1);
+    setCoins((c) => c + 1);
+    showMessage("SO SMOOTH!");
+    showNotification("+1 COIN");
+
+    posthog.capture("hog_brushed", {
+      hog_name: hogName,
+      happiness_after: Math.min(100, stats.happiness + 12),
+      spikiness_after: Math.max(0, stats.spikiness - 18),
+      total_brushes: totalBrushes + 1,
+      coins_earned: 1,
+    });
+  }, [triggerAction, updateStat, showMessage, showNotification, hogName, stats.happiness, stats.spikiness, totalBrushes]);
 
   const handlePlay = useCallback(() => {
     if (stats.energy < 20) {
@@ -592,10 +613,14 @@ export default function Hogotchi() {
               <div className="font-bold">{totalPets}</div>
             </div>
             <div className="p-2 border-2 border-lcd-dark">
+              <div className="text-[8px] text-lcd-mid">TOTAL BRUSHES</div>
+              <div className="font-bold">{totalBrushes}</div>
+            </div>
+            <div className="p-2 border-2 border-lcd-dark">
               <div className="text-[8px] text-lcd-mid">AGE</div>
               <div className="font-bold">{age}</div>
             </div>
-            <div className="p-2 border-2 border-lcd-dark">
+            <div className="p-2 border-2 border-lcd-dark col-span-2">
               <div className="text-[8px] text-lcd-mid">COINS</div>
               <div className="font-bold">${coins}</div>
             </div>
@@ -659,6 +684,7 @@ export default function Hogotchi() {
                 final_coins: coins,
                 final_total_feeds: totalFeeds,
                 final_total_pets: totalPets,
+                final_total_brushes: totalBrushes,
                 final_stats: stats,
               });
               setStats(INITIAL_STATS);
@@ -667,6 +693,7 @@ export default function Hogotchi() {
               setAge(0);
               setTotalFeeds(0);
               setTotalPets(0);
+              setTotalBrushes(0);
               setIsSettingsOpen(false);
               showNotification("GAME RESET!");
             }} size="md">
@@ -689,7 +716,7 @@ export default function Hogotchi() {
                 <div className="px-3 py-1 border-2 border-lcd-dark bg-lcd-light">
                   <span className="text-[10px] text-lcd-dark">${coins}</span>
                 </div>
-                <IconButton id="stats-button" onClick={() => { setIsStatsOpen(true); posthog.capture("stats_viewed", { hog_name: hogName, total_feeds: totalFeeds, total_pets: totalPets, age: age, coins: coins }); }}>★</IconButton>
+                <IconButton id="stats-button" onClick={() => { setIsStatsOpen(true); posthog.capture("stats_viewed", { hog_name: hogName, total_feeds: totalFeeds, total_pets: totalPets, total_brushes: totalBrushes, age: age, coins: coins }); }}>★</IconButton>
                 <IconButton id="shop-button" onClick={() => { setIsShopOpen(true); posthog.capture("shop_opened", { coins_available: coins }); }}>$</IconButton>
                 <IconButton id="settings-button" onClick={() => { setIsSettingsOpen(true); posthog.capture("settings_opened", { hog_name: hogName }); }}>⚙</IconButton>
               </div>
@@ -751,9 +778,10 @@ export default function Hogotchi() {
             </div>
 
             {/* Action Buttons */}
-            <div id="action-buttons" className="grid grid-cols-4 gap-3">
+            <div id="action-buttons" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <RetroButton id="feed-button" onClick={handleFeed} size="lg">FEED</RetroButton>
               <RetroButton id="pet-button" onClick={handlePet} size="lg">PET</RetroButton>
+              <RetroButton id="brush-button" onClick={handleBrush} size="lg">BRUSH</RetroButton>
               <RetroButton id="play-button" onClick={handlePlay} disabled={stats.energy < 20} size="lg">PLAY</RetroButton>
               <RetroButton id="sleep-button" onClick={handleSleep} size="lg">SLEEP</RetroButton>
             </div>
