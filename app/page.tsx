@@ -5,7 +5,7 @@ import Image from "next/image";
 import posthog from "posthog-js";
 
 type HogMood = "happy" | "hungry" | "sleepy" | "playful" | "grumpy";
-type HogAction = "idle" | "eating" | "sleeping" | "playing" | "petting";
+type HogAction = "idle" | "eating" | "sleeping" | "playing" | "touching";
 
 interface HogStats {
   hunger: number;
