@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Press_Start_2P } from "next/font/google";
 import "./globals.css";
 
+// Retro pixel font for that authentic Tamagotchi feel
 const pixelFont = Press_Start_2P({
   weight: "400",
   subsets: ["latin"],
