@@ -1,5 +1,6 @@
 "use client";
 
+// a wild comment appears
 import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import posthog from "posthog-js";
